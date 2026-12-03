@@ -7,6 +7,5 @@
 node_modules
 notebooks
 raw_data
-results
 .venv
 venv

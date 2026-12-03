@@ -9,11 +9,11 @@ Vercel serves the static frontend and processed dataset. It does **not** run thi
 3. Select **Other** as the framework preset.
 4. Leave the build command empty and deploy the static files.
 
-The frontend data files are under `frontend/data/` and are included in this project root.
+The frontend data files are under `frontend/data/` and are included in this project root. Vercel deploys automatically when changes are pushed to the connected GitHub branch.
 
 ## Connect a separately hosted backend
 
-Deploy `backend/search.py` as a persistent Python service on a host with enough RAM and disk for its models. The backend also needs the experiment outputs under the repository-level `results/` directory for saved metrics/rankings and new-query retrieval.
+Deploy `backend/search.py` as a persistent Python service on a host with enough RAM and disk for its models. Configure that host to fetch Git LFS objects; the results are stored in the repository-level `results/` directory. The frontend's existing automatic import will load the results from the backend API once the rewrite is configured.
 
 After you have a backend URL, add a rewrite to `frontend/vercel.json`, replacing the example hostname:
 
@@ -30,4 +30,4 @@ After you have a backend URL, add a rewrite to `frontend/vercel.json`, replacing
 
 Set the backend environment variable `ALLOWED_ORIGINS` to the exact Vercel origin (for example, `https://your-project.vercel.app`). Do not put the OpenRouter API key in Vercel frontend variables or browser code; configure it only on the backend.
 
-The experiment results are about 2.2 GB locally and are not committed to Git. Upload the needed run to the backend host or use external storage before expecting saved experiment metrics and live retrieval to work.
+Experiment results are stored through Git LFS. Configure Git LFS support for the backend host so it checks out those files. Search still requires the separate Python backend; Vercel does not run the model inference service.

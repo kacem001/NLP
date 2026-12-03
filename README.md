@@ -11,7 +11,7 @@ NLP/
 │   └── data/      documents.js, queries.js, qrels.js
 ├── notebooks/     Experiment and RAG notebooks
 ├── raw_data/      Original ESCI.ALL, ESCI.QRY and ESCI.REL
-└── results/       Local experiment output directory (not committed)
+└── results/       Experiment outputs, stored with Git LFS
 ```
 
 ## Deploy the interface to Vercel
@@ -21,7 +21,7 @@ NLP/
 3. Choose the **Other** framework preset. The site is static; no build command is needed.
 4. Deploy.
 
-The interface and the processed ESCI dataset are static assets. Experiment metrics and rankings appear only after results are imported or made available through the backend.
+The interface and processed ESCI dataset are static assets. Experiment outputs are stored in Git LFS and the backend discovers them automatically. Once the Python backend is deployed and connected, the interface imports its saved metrics and rankings automatically.
 
 ## Run the Python API locally
 
@@ -37,7 +37,7 @@ The server listens on `0.0.0.0` and uses `PORT` (default `8000`). Open `http://l
 
 Vercel hosts the frontend, not the long-running Python/ML API. Host the API separately on a service that supports persistent Python processes and sufficient RAM/disk for the models. Set `ALLOWED_ORIGINS` to the exact Vercel origin. Configure a Vercel rewrite for `/api/*` to that backend URL as described in [`backend/VERCEL_DEPLOYMENT.md`](backend/VERCEL_DEPLOYMENT.md).
 
-Live experiment retrieval also requires the notebook-generated `results/` files. They are intentionally excluded from this Git repository: the local results folder is about 2.2 GB. Put the required run under `results/` on the backend host, or use an external storage solution; the `.gitkeep` does not contain experiment data.
+Live experiment retrieval requires the notebook-generated `results/` files. The available results are now tracked in Git LFS (about 1.03 GiB); Git LFS has separate storage and bandwidth quotas. The backend host must fetch the LFS objects for the results to be available. The Vercel frontend alone does not run the Python API.
 
 ## Notebooks and data
 

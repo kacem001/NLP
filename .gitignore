@@ -11,13 +11,11 @@ __pycache__/
 .env.local
 .env.*.local
 
-# Results (too large for Git - 2.2 GB)
-results/
-!results/
-results/*
-!results/.gitkeep
+# Results are tracked through Git LFS.
 *.npy
 *.pkl
+!results/**/*.npy
+!results/**/*.pkl
 
 # Node
 node_modules/

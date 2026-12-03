@@ -20,6 +20,7 @@ RUN pip install --no-cache-dir -r backend/requirements-search.txt
 # Copy application code
 COPY backend/ backend/
 COPY frontend/ frontend/
+COPY results/ results/
 
 # Create non-root user
 RUN useradd -m -u 1000 appuser && chown -R appuser:appuser /app
