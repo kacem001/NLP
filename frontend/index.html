@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+ <head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1" name="viewport"/>
+  <title>
+   NeuralIR Studio — ESCI Search & Research Studio
+  </title>
+  <link href="styles.css" rel="stylesheet"/>
+  <script defer src="../data/documents.js">
+  </script>
+  <script defer src="../data/queries.js">
+  </script>
+  <script defer src="../data/qrels.js">
+  </script>
+  <script defer="" src="app.js">
+  </script>
+ </head>
+ <body>
+  <div class="shell">
+   <aside id="sidebar">
+    <a class="brand" href="#home">
+     <span class="logo">
+      N
+      <span>
+       ✳
+      </span>
+     </span>
+     <span>
+      NeuralIR
+      <strong>
+       Studio
+      </strong>
+      <small>
+       RESEARCH CONSOLE
+      </small>
+     </span>
+    </a>
+    <div class="navsection">
+     WORKSPACE
+    </div>
+    <nav id="nav">
+    </nav>
+    <div class="sidebar-bottom">
+     <div class="live-dot">
+     </div>
+     <div>
+      OpenRouter search backend
+      <small>
+       Experiments use saved files
+      </small>
+     </div>
+    </div>
+   </aside>
+   <div class="workspace">
+    <header>
+     <button aria-label="Toggle navigation" id="menu">
+      ☰
+     </button>
+     <div class="crumb" id="crumb">
+      Workspace / Overview
+     </div>
+     <div class="header-right">
+      <button aria-label="Toggle theme" class="subtle" id="theme">
+       ◐
+      </button>
+      <button class="import-button" id="importBtn">
+       ↥ Import results
+      </button>
+      <select aria-label="Search personalization profile" id="profile">
+       <option value="neutral">Neutral</option>
+      </select>
+     </div>
+    </header>
+    <main id="main" tabindex="-1">
+     <div class="loading">
+      Loading ESCI collection…
+     </div>
+    </main>
+    <footer>
+     NEURALIR STUDIO
+     <span>
+      ESCI · OpenRouter search & research
+     </span>
+    </footer>
+   </div>
+  </div>
+  <input hidden="" id="folder" multiple="" type="file" webkitdirectory=""/>
+  <input accept=".json,.csv" hidden="" id="files" multiple="" type="file"/>
+  <dialog id="modal">
+   <button aria-label="Close" class="close" id="close">
+    ×
+   </button>
+   <div id="modalBody">
+   </div>
+  </dialog>
+  <div id="toast" role="status">
+  </div>
+ </body>
+</html>

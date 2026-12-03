@@ -1,0 +1,42 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+.qwen_cache/
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Results (too large for Git - 2.2 GB)
+results/
+*.npy
+*.pkl
+
+# Node
+node_modules/
+npm-debug.log*
+
+# IDE
+.vscode/*
+!.vscode/settings.json
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Docker
+.docker/
+
+# Large data files (optional - uncomment if using Git LFS or external storage)
+# data/*.js

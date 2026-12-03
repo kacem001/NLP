@@ -1,0 +1,24 @@
+{
+  "name": "neuralir-studio-pro-v3",
+  "version": "3.0.0",
+  "description": "NeuralIR Studio — ESCI Search & Research Studio",
+  "private": true,
+  "scripts": {
+    "dev": "vercel dev",
+    "build": "echo 'Static site - no build step required'",
+    "deploy": "vercel --prod",
+    "preview": "vercel"
+  },
+  "keywords": [
+    "information-retrieval",
+    "search",
+    "esci",
+    "neural-ir",
+    "rag"
+  ],
+  "author": "NeuralIR Studio",
+  "license": "MIT",
+  "devDependencies": {
+    "vercel": "^32.0.0"
+  }
+}
