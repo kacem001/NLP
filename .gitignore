@@ -13,6 +13,9 @@ __pycache__/
 
 # Results (too large for Git - 2.2 GB)
 results/
+!results/
+results/*
+!results/.gitkeep
 *.npy
 *.pkl
 

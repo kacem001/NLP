@@ -1,142 +1,49 @@
-# NLP - NeuralIR Studio Pro V3
+# NLP — NeuralIR Studio
 
-**Complete Neural Information Retrieval Platform** for the ESCI (E-commerce Search Challenge) dataset.
+NeuralIR Studio is an ESCI information-retrieval project with a static browser interface, a Python search API, source datasets, and experiment notebooks.
 
-## Repository Structure
+## Repository layout
 
-```
+```text
 NLP/
-├── .github/workflows/          # CI/CD pipelines
-├── data/                       # ESCI dataset (static, deployed to Vercel)
-│   ├── documents.js            # 13.4 MB - Product documents
-│   ├── queries.js              # 17 KB - Search queries
-│   └── qrels.js                # 432 KB - Relevance judgments
-├── NeuralIR_Studio_Pro_V3/     # Main application
-│   ├── frontend/               # Vercel-deployable static site
-│   │   ├── index.html
-│   │   ├── styles.css
-│   │   ├── app.js
-│   │   └── vercel.json
-│   ├── backend/                # Python search engine
-│   │   ├── search.py
-│   │   ├── personalization.py
-│   │   ├── requirements.txt
-│   │   ├── requirements-search.txt
-│   │   ├── Dockerfile
-│   │   └── docker-compose.yml
-│   ├── VERCEL_DEPLOYMENT.md
-│   ├── BACKEND_DEPLOYMENT.md
-│   └── README.md
-├── notebooks/                  # Jupyter notebooks
-│   ├── NeuralIR_Studio_ESCI_Hybrid_All300_RAG.ipynb
-│   └── NeuralIR_Studio_ESCI_Hybrid_Complete.ipynb
-├── raw_data/                   # Original ESCI files
-│   ├── ESCI.ALL                # 7 MB - Raw documents
-│   ├── ESCI.QRY                # 9 KB - Raw queries
-│   └── ESCI.REL                # 99 KB - Raw relevance
-├── results/                    # Experiment outputs (NOT in Git - 2.2 GB)
-│   └── .gitkeep
-├── README_RUN_ALL.txt
-├── .gitignore
-└── README.md
+├── backend/       Python API, dependencies, Dockerfile and deployment notes
+├── frontend/      Vercel static site and browser dataset
+│   └── data/      documents.js, queries.js, qrels.js
+├── notebooks/     Experiment and RAG notebooks
+├── raw_data/      Original ESCI.ALL, ESCI.QRY and ESCI.REL
+└── results/       Local experiment output directory (not committed)
 ```
 
-## Quick Start
+## Deploy the interface to Vercel
 
-### 1. Frontend Only (Vercel - 2 minutes)
+1. Import `kacem001/NLP` in Vercel.
+2. Set **Root Directory** to `frontend`.
+3. Choose the **Other** framework preset. The site is static; no build command is needed.
+4. Deploy.
 
-```bash
-cd NeuralIR_Studio_Pro_V3
-npm install
-vercel --prod
-```
+The interface and the processed ESCI dataset are static assets. Experiment metrics and rankings appear only after results are imported or made available through the backend.
 
-### 2. Full Stack (Local Development)
+## Run the Python API locally
 
-```bash
-# Backend
-cd NeuralIR_Studio_Pro_V3
-pip install -r requirements-search.txt
-cp .env.example .env
-# Edit .env with your OPENROUTER_API_KEY
+From `backend/`, install `requirements-search.txt`, copy `.env.example` to `.env`, set the OpenRouter key if using that provider, then run:
+
+```powershell
 python search.py
-
-# Frontend (in another terminal)
-cd NeuralIR_Studio_Pro_V3
-npx serve .
-# or open index.html directly
 ```
 
-### 3. Docker (Full Stack)
+The server listens on `0.0.0.0` and uses `PORT` (default `8000`). Open `http://localhost:8000`. For the Docker setup, see [`backend/BACKEND_DEPLOYMENT.md`](backend/BACKEND_DEPLOYMENT.md).
 
-```bash
-cd NeuralIR_Studio_Pro_V3
-docker-compose up --build
-```
+## Full search deployment
 
-## What's Included
+Vercel hosts the frontend, not the long-running Python/ML API. Host the API separately on a service that supports persistent Python processes and sufficient RAM/disk for the models. Set `ALLOWED_ORIGINS` to the exact Vercel origin. Configure a Vercel rewrite for `/api/*` to that backend URL as described in [`backend/VERCEL_DEPLOYMENT.md`](backend/VERCEL_DEPLOYMENT.md).
 
-### Interface (NeuralIR_Studio_Pro_V3/)
-- **Search & Research Studio** - Hybrid dense/sparse retrieval + cross-encoder reranking
-- **Architecture Simulator** - Visual dataflow simulation
-- **Experiment Dashboard** - 8 evaluation metrics (Recall, Precision, MRR, MAP, nDCG)
-- **Personalized Search** - Profile-based reranking with history
-- **RAG Answer Generation** - Qwen3-1.7B (local) or OpenRouter (cloud)
+Live experiment retrieval also requires the notebook-generated `results/` files. They are intentionally excluded from this Git repository: the local results folder is about 2.2 GB. Put the required run under `results/` on the backend host, or use an external storage solution; the `.gitkeep` does not contain experiment data.
 
-### Dataset (data/ + raw_data/)
-- **ESCI Collection**: 300 queries, ~100K products, graded relevance (0-3)
-- **Formats**: Raw (ESCI.ALL/QRY/REL) + Processed (data/*.js for frontend)
+## Notebooks and data
 
-### Notebooks (notebooks/)
-- **Hybrid_Complete.ipynb**: Full experiment pipeline
-- **Hybrid_All300_RAG.ipynb**: RAG evaluation on all 300 queries
+- [`notebooks/NeuralIR_Studio_ESCI_Hybrid_Complete.ipynb`](notebooks/NeuralIR_Studio_ESCI_Hybrid_Complete.ipynb): retrieval experiment.
+- [`notebooks/NeuralIR_Studio_ESCI_Hybrid_All300_RAG.ipynb`](notebooks/NeuralIR_Studio_ESCI_Hybrid_All300_RAG.ipynb): RAG experiment.
+- `frontend/data/`: processed dataset loaded by the browser and Python API.
+- `raw_data/`: original ESCI source files.
 
-### Results (results/ - NOT tracked)
-- Experiment outputs: rankings, metrics, comparisons, RAG answers
-- 2.2 GB - Download separately or regenerate from notebooks
-
-## Deployment
-
-### Vercel (Frontend)
-1. Push to GitHub
-2. Import in Vercel
-3. Deploy - automatic static deployment
-
-### Backend (Required for Search)
-Deploy separately to:
-- **Railway** (recommended): `railway up`
-- **Render**: Connect GitHub repo
-- **Fly.io**: `fly deploy`
-- **Docker**: Any container platform
-
-Set environment variables:
-```env
-OPENROUTER_API_KEY=your_key
-OPENROUTER_MODEL=openrouter/free
-```
-
-## Models Used
-
-| Model | Type | Purpose |
-|-------|------|---------|
-| Jina v5 Nano/Small | Bi-encoder | Dense retrieval |
-| Harrier 0.6B | Bi-encoder | Dense retrieval |
-| BM25 | Sparse | Lexical retrieval |
-| Ettin 150M/400M | Cross-encoder | Reranking |
-| Qwen3-1.7B | LLM | Answer generation |
-
-## Evaluation Metrics
-
-- Recall@5, @10, @50
-- Precision@5, @10
-- MRR@10, MAP, nDCG@10
-
-## License
-
-MIT License
-
-## Acknowledgments
-
-- ESCI Dataset: Amazon E-commerce Search Challenge
-- Models: Jina AI, Microsoft, Cross-Encoder, Qwen
-- Infrastructure: Vercel, Hugging Face, OpenRouter
+Do not commit `.env` files or API keys.

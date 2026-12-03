@@ -1,0 +1,12 @@
+.git
+.env
+**/.env
+**/__pycache__
+**/*.py[cod]
+**/.qwen_cache
+node_modules
+notebooks
+raw_data
+results
+.venv
+venv

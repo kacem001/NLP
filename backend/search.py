@@ -20,6 +20,9 @@ from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
 
 ROOT = Path(__file__).resolve().parent
+DATA_DIR = ROOT.parent / 'frontend' / 'data'
+FRONTEND_DIR = ROOT.parent / 'frontend'
+
 def load_env():
     # A local secret file is never served by the HTTP server.
     path = ROOT / '.env'
@@ -38,7 +41,7 @@ TOKEN = re.compile(r'[^\W_]+', re.UNICODE)
 RESTRICTED = re.compile(r'\b(?:firearms?|guns?|pistols?|rifles?|shotguns?|ammunition|bullets?|knives|knife|switchblades?|tasers?|pepper\s+spray|explosives?|vapes?|nicotine|cigarettes?|cannabis|marijuana|cocaine|heroin|methamphetamine|vodka|whiskey|whisky|tequila|beer|pornography|betting|gambling|sportsbook)\b', re.I)
 
 def load_js(name):
-    text = (ROOT / 'data' / f'{name}.js').read_text(encoding='utf-8')
+    text = (DATA_DIR / f'{name}.js').read_text(encoding='utf-8')
     return json.loads(text[text.index('['):text.rindex(']')+1])
 
 def normalize_query(text):
@@ -548,13 +551,35 @@ def experiment_files():
             if p.stem not in files or p.suffix=='.json':files[p.stem]=p
     return run,files
 
-STATIC={'/':'index.html','/index.html':'index.html','/styles.css':'styles.css','/app.js':'app.js','/data/documents.js':'data/documents.js','/data/queries.js':'data/queries.js','/data/qrels.js':'data/qrels.js'}
+STATIC={
+    '/': FRONTEND_DIR/'index.html',
+    '/index.html': FRONTEND_DIR/'index.html',
+    '/styles.css': FRONTEND_DIR/'styles.css',
+    '/app.js': FRONTEND_DIR/'app.js',
+    '/data/documents.js': DATA_DIR/'documents.js',
+    '/data/queries.js': DATA_DIR/'queries.js',
+    '/data/qrels.js': DATA_DIR/'qrels.js',
+}
 
 def handler_for(engine):
     class Handler(BaseHTTPRequestHandler):
+        def origin_allowed(self):
+            origin=self.headers.get('Origin')
+            if origin is None: return True
+            allowed={value.strip().rstrip('/') for value in os.getenv('ALLOWED_ORIGINS','').split(',') if value.strip()}
+            host=self.headers.get('Host','')
+            return origin.rstrip('/') in allowed or origin in (f'http://{host}',f'https://{host}')
+
+        def add_cors_headers(self):
+            origin=self.headers.get('Origin')
+            if origin and self.origin_allowed():
+                self.send_header('Access-Control-Allow-Origin',origin)
+                self.send_header('Vary','Origin')
+
         def json_response(self,code,data):
             body=json.dumps(data,ensure_ascii=False).encode()
-            self.send_response(code); self.send_header('Content-Type','application/json; charset=utf-8'); self.send_header('Content-Length',str(len(body))); self.send_header('Cache-Control','no-store'); self.end_headers(); self.wfile.write(body)
+            self.send_response(code); self.send_header('Content-Type','application/json; charset=utf-8'); self.send_header('Content-Length',str(len(body))); self.send_header('Cache-Control','no-store'); self.add_cors_headers(); self.end_headers(); self.wfile.write(body)
+
         def do_GET(self):
             path=urlsplit(self.path).path
             if path=='/api/health': return self.json_response(200,{'ready':bool(os.getenv('OPENROUTER_API_KEY','').strip()) and os.getenv('OPENROUTER_API_KEY')!='YOUR_API_KEY_HERE','model':MODEL_ID,'provider':'openrouter'})
@@ -563,15 +588,25 @@ def handler_for(engine):
             if path.startswith('/api/experiment/'):
                 _,files=experiment_files();p=files.get(path.rsplit('/',1)[-1])
                 if not p:return self.json_response(404,{'error':'Result not found'})
-                body=p.read_bytes();self.send_response(200);self.send_header('Content-Type','application/json; charset=utf-8' if p.suffix=='.json' else 'text/csv; charset=utf-8');self.send_header('Content-Length',str(len(body)));self.end_headers();self.wfile.write(body);return
-            name=STATIC.get(path)
-            if not name: return self.json_response(404,{'error':'Not found'})
-            body=(ROOT/name).read_bytes(); mime={'.html':'text/html','.css':'text/css','.js':'text/javascript'}[Path(name).suffix]
-            self.send_response(200); self.send_header('Content-Type',mime+'; charset=utf-8'); self.send_header('Content-Length',str(len(body))); self.send_header('X-Content-Type-Options','nosniff'); self.end_headers(); self.wfile.write(body)
+                body=p.read_bytes();self.send_response(200);self.send_header('Content-Type','application/json; charset=utf-8' if p.suffix=='.json' else 'text/csv; charset=utf-8');self.send_header('Content-Length',str(len(body)));self.send_header('Cache-Control','no-store');self.add_cors_headers();self.end_headers();self.wfile.write(body);return
+            file_path=STATIC.get(path)
+            if not file_path: return self.json_response(404,{'error':'Not found'})
+            body=file_path.read_bytes(); mime={'.html':'text/html','.css':'text/css','.js':'text/javascript'}[file_path.suffix]
+            self.send_response(200); self.send_header('Content-Type',mime+'; charset=utf-8'); self.send_header('Content-Length',str(len(body))); self.send_header('X-Content-Type-Options','nosniff'); self.add_cors_headers(); self.end_headers(); self.wfile.write(body)
+
+        def do_OPTIONS(self):
+            if not self.origin_allowed(): return self.json_response(403,{'error':'Origin not allowed'})
+            self.send_response(204)
+            self.add_cors_headers()
+            self.send_header('Access-Control-Allow-Methods','GET, POST, OPTIONS')
+            self.send_header('Access-Control-Allow-Headers','Content-Type')
+            self.send_header('Access-Control-Max-Age','600')
+            self.end_headers()
+
         def do_POST(self):
             route=urlsplit(self.path).path
             if route not in ('/api/search','/api/overview'): return self.json_response(404,{'error':'Not found'})
-            if self.headers.get('Origin') not in (None,f'http://{self.headers.get("Host")}'): return self.json_response(403,{'error':'Local origin only'})
+            if not self.origin_allowed(): return self.json_response(403,{'error':'Origin not allowed'})
             try:
                 n=int(self.headers.get('Content-Length','0'))
                 if n<1 or n>30000: raise ValueError('Invalid request size')
@@ -617,11 +652,11 @@ def precompute(engine):
 
 
 def main():
-    parser=argparse.ArgumentParser(); parser.add_argument('--port',type=int,default=8000); parser.add_argument('--precompute-qwen',action='store_true'); args=parser.parse_args()
+    parser=argparse.ArgumentParser(); parser.add_argument('--host',default='0.0.0.0'); parser.add_argument('--port',type=int,default=int(os.getenv('PORT','8000'))); parser.add_argument('--precompute-qwen',action='store_true'); args=parser.parse_args()
     engine=SearchEngine(Catalog(load_js('documents'), load_js('queries'), load_js('qrels')), OpenRouterGenerator())
     if args.precompute_qwen: return precompute(engine)
-    server=ThreadingHTTPServer(('127.0.0.1',args.port),handler_for(engine))
-    print(f'NeuralIR Studio: http://127.0.0.1:{args.port} | {MODEL_ID}',flush=True)
+    server=ThreadingHTTPServer((args.host,args.port),handler_for(engine))
+    print(f'NeuralIR Studio: http://{args.host}:{args.port} | {MODEL_ID}',flush=True)
     try: server.serve_forever()
     except KeyboardInterrupt: pass
     finally: server.server_close()

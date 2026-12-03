@@ -1,97 +1,41 @@
-# NeuralIR Studio Pro V3 - Backend Deployment
+# Python backend deployment
 
-## Quick Start for Railway/Render/Fly.io
+The backend is a long-running Python HTTP server; host it separately from the Vercel static frontend. It binds to `0.0.0.0` and reads the listening port from `PORT` (default `8000`).
 
-### 1. Create a new service on your platform
+## Docker
 
-### 2. Set Environment Variables
-```
-OPENROUTER_API_KEY=your_openrouter_api_key_here
-OPENROUTER_MODEL=openrouter/free
-PORT=8000
-```
+From the repository root:
 
-### 3. Install Dependencies
 ```bash
-pip install -r requirements-search.txt
+docker compose -f backend/docker-compose.yml up --build
 ```
 
-### 4. Run the Server
+Or build and run:
+
 ```bash
-python search.py
-```
-
-The server will start on port 8000 (or the PORT environment variable).
-
-## Docker Deployment
-
-### Build
-```bash
-docker build -t neuralir-backend .
-```
-
-### Run
-```bash
-docker run -p 8000:8000 \
+docker build -f backend/Dockerfile -t neuralir-backend .
+docker run --rm -p 8000:8000 \
   -e OPENROUTER_API_KEY=your_key \
   -e OPENROUTER_MODEL=openrouter/free \
+  -e ALLOWED_ORIGINS=https://your-project.vercel.app \
+  -v ./results:/app/results:ro \
   neuralir-backend
 ```
 
-## Health Check Endpoint
+Do not commit the API key. Configure it as a secret/environment variable on the hosting provider.
 
-The backend exposes a health check at `/api/health`:
-```json
-{
-  "ready": true,
-  "model": "openrouter/free",
-  "provider": "openrouter"
-}
+## Non-Docker service
+
+Use the repository root as the service working directory, install `backend/requirements-search.txt`, and run:
+
+```bash
+python backend/search.py
 ```
 
-## API Endpoints
+Configure `PORT`, `OPENROUTER_API_KEY`, `OPENROUTER_MODEL`, and `ALLOWED_ORIGINS` in the provider dashboard. `ALLOWED_ORIGINS` is a comma-separated list of exact frontend origins.
 
-- `POST /api/search` - Main search endpoint
-- `POST /api/overview` - Get AI overview for search results
-- `GET /api/experiment` - Get experiment metadata
-- `GET /api/experiment/{filename}` - Get experiment files
-- `GET /api/health` - Health check
+## Experiment files are required for full retrieval
 
-## Required Files
+The backend serves the processed data from `frontend/data/`. It discovers notebook outputs from the repository-level `results/` directory. This repository does not include those results: the local collection is approximately 2.2 GB and may contain files exceeding GitHub's regular Git file-size limit. Copy the completed run to `results/` on the backend host or configure external storage. Without it, the API can start and report health, but saved rankings/metrics and live retrieval cannot work.
 
-The backend expects the following files in the working directory:
-- `data/documents.js` - ESCI documents
-- `data/queries.js` - ESCI queries  
-- `data/qrels.js` - Relevance judgments
-- `results/{run_id}/experiment/final_experiment_summary.json` - Experiment results
-- `results/{run_id}/experiment/final_retrieval_config.json` - Retrieval config
-- `results/{run_id}/experiment/best_bi_encoder.json` - Best bi-encoder
-- Cross-encoder results (ettin150_reranked, ettin400_reranked)
-- RAG results (rag_answers, rag_example_answer)
-
-## Model Requirements
-
-The backend downloads models on first run:
-- Sentence transformers (Jina, Harrier) - ~1-2GB each
-- Cross-encoders (Ettin 150M/400M) - ~500MB-1GB each
-- Qwen 1.7B (optional, for local generation) - ~3-4GB
-
-Ensure your deployment has:
-- At least 8GB RAM (16GB recommended)
-- GPU support for faster inference (optional but recommended)
-- Sufficient disk space for model caching (~10GB)
-
-## Scaling Considerations
-
-- The backend uses threading for concurrent requests
-- Model loading is synchronized with locks
-- Consider running multiple instances behind a load balancer
-- Pre-warm models on startup for production
-
-## Monitoring
-
-Check logs for:
-- Model loading times
-- Request latency
-- Memory usage
-- OpenRouter API errors
+The API downloads transformer models on demand. Plan for several gigabytes of model cache and adequate memory; CPU-only inference may be slow. The frontend itself remains deployable to Vercel without the Python backend.
